@@ -7,6 +7,7 @@ import { obterClima, LOCAL } from './src/clima.mjs';
 import { obterCalendario } from './src/calendario.mjs';
 import { paginaClima } from './src/layout.mjs';
 import { cssFontes } from './src/fontes.mjs';
+import { icone, NOMES_ICONES } from './src/icones.mjs';
 
 const navegadores = [process.env.CHROME_PATH,'/usr/bin/google-chrome','/usr/bin/chromium-browser','C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe','C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe'].filter(Boolean);
 const agora = new Date();
@@ -25,6 +26,14 @@ try {
   await pagina.evaluate(()=>document.fonts.ready);
   png = await pagina.screenshot({type:'png'});
 } finally { await navegador.close(); }
+// Ícones soltos para o Kindle redesenhar "agora" e a previsão por horário com dados próprios
+// (o agendamento do GitHub às vezes passa horas sem rodar). g = 105 px, p = 34 px.
+await mkdir('saida/icones',{recursive:true});
+for (const nome of NOMES_ICONES) {
+  for (const [suf, px, traco] of [['g',105,1.45],['p',34,1.8]]) {
+    await sharp(Buffer.from(icone(nome, px, traco))).flatten({background:'#ffffff'}).toColourspace('b-w').png().toFile(`saida/icones/${nome}-${suf}.png`);
+  }
+}
 const imagem = await sharp(png).grayscale().toColorspace('b-w').png({compressionLevel:9,palette:false}).toBuffer();
 await Promise.all([
   writeFile('saida/painel.png',imagem),

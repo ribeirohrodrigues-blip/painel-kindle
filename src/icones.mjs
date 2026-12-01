@@ -16,6 +16,8 @@ const P = {
   neve: `<path d="${NUVEM_ALTA}"/><path d="M8 15h.01M8 19h.01M12 17h.01M12 21h.01M16 15h.01M16 19h.01"/>`,
 };
 
+export const NOMES_ICONES = Object.keys(P);
+
 export function icone(nome, tamanho = 32, traco = 1.5) {
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${tamanho}" height="${tamanho}" viewBox="0 0 24 24" fill="none" stroke="#000" stroke-width="${traco}" stroke-linecap="round" stroke-linejoin="round">${P[nome] || P.nuvem}</svg>`;
 }
