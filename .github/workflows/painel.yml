@@ -21,7 +21,7 @@ jobs:
     runs-on: ubuntu-latest
     environment:
       name: github-pages
-      url: ${{ steps.publicar.outputs.page_url }}
+      url: ${{ steps.publicar.outputs.page_url || steps.publicar2.outputs.page_url }}
     steps:
       - uses: actions/checkout@v5
         with:
@@ -40,6 +40,13 @@ jobs:
         with:
           path: saida
       - id: publicar
+        uses: actions/deploy-pages@v4
+        continue-on-error: true
+      # O GitHub às vezes não acha o arquivo recém-enviado; espera e tenta mais uma vez.
+      - if: steps.publicar.outcome == 'failure'
+        run: sleep 60
+      - id: publicar2
+        if: steps.publicar.outcome == 'failure'
         uses: actions/deploy-pages@v4
       - name: Manter o agendamento ativo
         # O GitHub desliga agendamentos de repositórios sem commits há 60 dias.
