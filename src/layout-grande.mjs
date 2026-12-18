@@ -65,7 +65,7 @@ html,body{width:800px;height:600px;background:#fff;color:#000;font-family:'Noto 
 <section class="horas">${horas}</section>
 <div class="l" style="left:20px;top:458px;width:760px;height:3px"></div>
 <div class="data"><span class="m">${MESES[cal.mes - 1].slice(0, 3).toUpperCase()}</span><span class="d">${cal.dia}</span><span class="s">${curta(cal.semana)}</span></div>
-<section class="solar">${icone('sol', 52, 1.6)}<div><div class="val"><span>Hoje</span><b>${kwh(solar?.hoje)} <small>kWh</small></b></div><div class="val"><span>Mês</span><b>${kwh(solar?.mes)} <small>kWh</small></b></div></div></section>
+<section class="solar">${icone('sol', 52, 1.6)}<div><div class="val"><span>Hoje</span><b>${kwh(solar?.hoje)} <small>kWh</small></b></div><div class="val"><span>Ciclo</span><b>${kwh(solar?.mes)} <small>kWh</small></b></div></div></section>
 <section class="feriados"><h3>Próximos feriados</h3>${(cal.proximosFeriados || []).map(f => `<p><b>${String(f.dia).padStart(2, '0')}/${String(f.mes).padStart(2, '0')}</b>${esc(CURTOS[f.nome] || f.nome)}</p>`).join('') || '<p>Nenhum nos próximos 45 dias</p>'}</section>
 </body></html>`;
 }

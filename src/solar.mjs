@@ -22,17 +22,23 @@ async function growatt(caminho, token, corpo) {
   return j.data;
 }
 
-// A v4 não dá o total do mês: guarda em solar-mes.json o total acumulado no início do mês
-// (gravado pelo próprio GitHub uma vez por mês) e calcula mês = total de agora − total do início.
-// shortcut: se o GitHub não rodar no dia 1, o mês novo começa contando só a partir do dia da 1ª execução.
+// A v4 não dá total do período: guarda em solar-mes.json o total acumulado do inversor no início do ciclo
+// da Cemig (dia ${DIA_CICLO} a dia ${DIA_CICLO}) e calcula ciclo = total de agora − total do início. O GitHub grava o arquivo.
+// shortcut: se o GitHub não rodar no dia do início, o ciclo novo começa contando só a partir da 1ª execução.
+export const DIA_CICLO = 10;
 const ARQ_MES = new URL('../solar-mes.json', import.meta.url);
+export function inicioCiclo(dataISO) {
+  let [a, m, d] = dataISO.split('-').map(Number);
+  if (d < DIA_CICLO) { m -= 1; if (m === 0) { m = 12; a -= 1; } }
+  return `${a}-${String(m).padStart(2, '0')}-${DIA_CICLO}`;
+}
 function mesPeloTotal(total, hoje) {
   if (!Number.isFinite(total)) return undefined;
-  const mes = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo' }).format(new Date()).slice(0, 7);
+  const ciclo = inicioCiclo(new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo' }).format(new Date()));
   let base = null;
   try { base = JSON.parse(readFileSync(ARQ_MES, 'utf8')); } catch {}
-  if (base?.mes !== mes) {
-    base = { mes, totalInicio: Math.round((total - (hoje || 0)) * 10) / 10 };
+  if (base?.ciclo !== ciclo) {
+    base = { ciclo, totalInicio: Math.round((total - (hoje || 0)) * 10) / 10 };
     writeFileSync(ARQ_MES, JSON.stringify(base) + '\n');
   }
   return Math.max(0, Math.round((total - base.totalInicio) * 10) / 10);
