@@ -49,6 +49,14 @@ jobs:
       - id: publicar2
         if: steps.publicar.outcome == 'failure'
         uses: actions/deploy-pages@v4
+      - name: Guardar o total solar do inicio do mes
+        # solar-mes.json muda uma vez por mes; sem ele o total do mes nao pode ser calculado.
+        run: |
+          if [ -n "$(git status --porcelain solar-mes.json)" ]; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add solar-mes.json && git commit -m "Total solar do inicio do mes [skip ci]" && git push
+          fi
       - name: Manter o agendamento ativo
         # O GitHub desliga agendamentos de repositórios sem commits há 60 dias.
         run: |

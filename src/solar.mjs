@@ -1,5 +1,7 @@
 // Geração solar da casa pela chave da Growatt (segredo SOLAR_TOKEN). Devolve { hoje, mes } em kWh.
 // A Open API v1 negou os dados da usina (10011) e o login do app dá 403; tenta a API v4 e o inversor MIN direto.
+import { readFileSync, writeFileSync } from 'node:fs';
+
 const BASE = 'https://openapi.growatt.com/';
 
 const num = v => { const n = parseFloat(String(v ?? '').replace(',', '.')); return Number.isFinite(n) ? n : undefined; };
@@ -18,6 +20,22 @@ async function growatt(caminho, token, corpo) {
   const codigo = j.code ?? j.error_code;
   if (codigo !== 0) throw new Error(`erro ${codigo} em ${caminho}: ${j.message ?? j.msg ?? j.error_msg ?? ''}`);
   return j.data;
+}
+
+// A v4 não dá o total do mês: guarda em solar-mes.json o total acumulado no início do mês
+// (gravado pelo próprio GitHub uma vez por mês) e calcula mês = total de agora − total do início.
+// shortcut: se o GitHub não rodar no dia 1, o mês novo começa contando só a partir do dia da 1ª execução.
+const ARQ_MES = new URL('../solar-mes.json', import.meta.url);
+function mesPeloTotal(total, hoje) {
+  if (!Number.isFinite(total)) return undefined;
+  const mes = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo' }).format(new Date()).slice(0, 7);
+  let base = null;
+  try { base = JSON.parse(readFileSync(ARQ_MES, 'utf8')); } catch {}
+  if (base?.mes !== mes) {
+    base = { mes, totalInicio: Math.round((total - (hoje || 0)) * 10) / 10 };
+    writeFileSync(ARQ_MES, JSON.stringify(base) + '\n');
+  }
+  return Math.max(0, Math.round((total - base.totalInicio) * 10) / 10);
 }
 
 export async function obterSolar() {
@@ -40,7 +58,7 @@ export async function obterSolar() {
     try {
       const d = await growatt('v4/new-api/queryLastData', token, { deviceSn: a.sn, deviceType: a.tipo });
       const h = campo(d, HOJE), m = campo(d, MES);
-      if (h) return { hoje: h[1], mes: m?.[1], campos: `v4 ${a.tipo}: ${h[0]},${m?.[0]}`, disponiveis: chaves(d).filter(k => /eac|epv|month|year|total|energy/i.test(k)).join(',') };
+      if (h) return { hoje: h[1], mes: m?.[1] ?? mesPeloTotal(num(d?.min?.eacTotal ?? campo(d, /^eacTotal$/i)?.[1]), h[1]), total: num(d?.min?.eacTotal ?? campo(d, /^eacTotal$/i)?.[1]) };
       erros.push(`v4 ${a.tipo} sem campo de hoje: ${chaves(d).filter(k => /today|month|eac/i.test(k)).join(',')}`);
     } catch (e) { erros.push(e.message); }
     try {
