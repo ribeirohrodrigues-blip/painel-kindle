@@ -12,10 +12,10 @@ const CURTOS = { 'Dia Nacional de Zumbi e da Consciência Negra': 'Consciência 
 
 function feriado(cal) {
   const f = cal.proximoFeriado;
-  if (!f) return `<div class="fer nada">Sem feriado em ${MESES[cal.mes - 1]}</div>`;
+  if (!f) return `<div class="fer nada">Sem feriado nos próximos 30 dias</div>`;
   const nome = esc(CURTOS[f.nome] || f.nome);
   if (f.faltam === 0) return `<div class="fer forte">Hoje é feriado: ${nome}</div>`;
-  const quando = f.faltam === 1 ? 'amanhã' : `${curta(f.semana)} ${f.dia}`;
+  const quando = f.faltam === 1 ? 'amanhã' : `${curta(f.semana)} ${f.dia}${f.mes !== cal.mes ? '/' + String(f.mes).padStart(2, '0') : ''}`;
   const tipo = f.tipo === 'feriado' ? 'Feriado' : 'Facultativo';
   // Na semana: faixa preta; mais adiante no mês: texto simples.
   return `<div class="fer${f.faltam <= 6 ? ' forte' : ''}">${tipo} ${quando}: ${nome}</div>`;

@@ -146,11 +146,13 @@ export async function obterCalendario(agora = new Date()) {
     grade.push({ dia: d, hoje: d === h.dia, feriado: f?.[0] === 'feriado' });
   }
 
-  // Próximo feriado ou ponto facultativo do mês (hoje inclusive), para o painel grande.
+  // Próximo feriado ou ponto facultativo nos próximos 31 dias (vira o mês e o ano), para o painel grande.
   let proximoFeriado = null;
-  for (let d = h.dia; d <= diasNoMes && !proximoFeriado; d++) {
-    const f = feriados[chave(h.mes, d)];
-    if (f && f[0] !== "data") proximoFeriado = { dia: d, faltam: d - h.dia, tipo: f[0], nome: f[1], semana: (h.semana + d - h.dia) % 7 };
+  const base = Date.UTC(h.ano, h.mes - 1, h.dia);
+  for (let n = 0; n <= 31 && !proximoFeriado; n++) {
+    const dt = new Date(base + n * 86400000);
+    const f = feriadosDoAno(dt.getUTCFullYear())[chaveData(dt)];
+    if (f && f[0] !== "data") proximoFeriado = { dia: dt.getUTCDate(), mes: dt.getUTCMonth() + 1, faltam: n, tipo: f[0], nome: f[1], semana: dt.getUTCDay() };
   }
 
   return { ...h, feriado, proximoFeriado, comemorativas: comemorativas.slice(0, 8), fato, nascimento, grade };
