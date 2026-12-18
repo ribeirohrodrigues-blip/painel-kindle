@@ -64,13 +64,13 @@ export async function obterSolar() {
     try {
       const d = await growatt('v4/new-api/queryLastData', token, { deviceSn: a.sn, deviceType: a.tipo });
       const h = campo(d, HOJE), m = campo(d, MES);
-      if (h) return { hoje: h[1], mes: m?.[1] ?? mesPeloTotal(num(d?.min?.eacTotal ?? campo(d, /^eacTotal$/i)?.[1]), h[1]), total: num(d?.min?.eacTotal ?? campo(d, /^eacTotal$/i)?.[1]) };
+      if (h) return { hoje: h[1], mes: m?.[1] ?? mesPeloTotal(num(d?.min?.eacTotal ?? campo(d, /^eacTotal$/i)?.[1]), h[1]), total: num(d?.min?.eacTotal ?? campo(d, /^eacTotal$/i)?.[1]), via: 'v4' };
       erros.push(`v4 ${a.tipo} sem campo de hoje: ${chaves(d).filter(k => /today|month|eac/i.test(k)).join(',')}`);
     } catch (e) { erros.push(e.message); }
     try {
       const d = await growatt('v1/device/tlx/tlx_last_data', token, { tlx_sn: a.sn });
       const h = campo(d, HOJE), m = campo(d, MES);
-      if (h) return { hoje: h[1], mes: m?.[1], campos: `v1 tlx: ${h[0]},${m?.[0]}` };
+      if (h) { const t = campo(d, /^eacTotal$/i)?.[1]; return { hoje: h[1], mes: m?.[1] ?? mesPeloTotal(t, h[1]), total: t, via: 'v1' }; }
       erros.push(`v1 tlx sem campo de hoje: ${chaves(d).filter(k => /today|month|eac/i.test(k)).join(',')}`);
     } catch (e) { erros.push(e.message); }
   }
