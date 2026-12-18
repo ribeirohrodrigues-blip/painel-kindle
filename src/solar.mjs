@@ -15,6 +15,8 @@ export async function obterSolar(agora = new Date()) {
   if (!token) return null;
   const lista = await growatt('plant/list', token);
   const id = lista?.plants?.[0]?.plant_id;
+  const p0 = lista?.plants?.[0] || {};
+  const daLista = `lista: ${Object.keys(p0).filter(k => !/name|city|country|lat|lon|address|image|peak|locale|create|operator|user/i.test(k)).join(',')}`;
   if (!id) throw new Error('nenhuma usina na conta Growatt');
   const erros = [];
   // 1) Resumo da usina (algumas contas não têm permissão: erro 10011).
@@ -48,6 +50,6 @@ export async function obterSolar(agora = new Date()) {
       } catch (e) { erros.push(e.message); }
     }
   } catch (e) { erros.push(e.message); }
-  if (hoje === undefined && mes === undefined) throw new Error(erros.join(' | ') || 'sem dados de energia');
+  if (hoje === undefined && mes === undefined) throw new Error([daLista, ...erros].join(' | '));
   return { hoje, mes, avisos: erros.join(' | ') || undefined };
 }
