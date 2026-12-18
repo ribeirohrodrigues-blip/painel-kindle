@@ -23,6 +23,8 @@ async function growatt(caminho, token, corpo) {
 export async function obterSolar() {
   const token = process.env.SOLAR_TOKEN;
   if (!token) return null;
+  // Nunca repassar o conteúdo do segredo: se não parecer uma chave, para aqui com mensagem genérica.
+  if (!/^[A-Za-z0-9._-]{8,200}$/.test(token)) throw new Error('SOLAR_TOKEN não parece uma chave da Growatt');
   const erros = [];
   const HOJE = /^(eac|e)_?today$|^todayEnergy$/i, MES = /^(eac|e)_?month$|^monthEnergy$/i;
   let aparelhos = [];
