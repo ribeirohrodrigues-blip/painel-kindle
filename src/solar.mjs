@@ -40,7 +40,7 @@ export async function obterSolar() {
     try {
       const d = await growatt('v4/new-api/queryLastData', token, { deviceSn: a.sn, deviceType: a.tipo });
       const h = campo(d, HOJE), m = campo(d, MES);
-      if (h) return { hoje: h[1], mes: m?.[1], campos: `v4 ${a.tipo}: ${h[0]},${m?.[0]}` };
+      if (h) return { hoje: h[1], mes: m?.[1], campos: `v4 ${a.tipo}: ${h[0]},${m?.[0]}`, disponiveis: chaves(d).filter(k => /eac|epv|month|year|total|energy/i.test(k)).join(',') };
       erros.push(`v4 ${a.tipo} sem campo de hoje: ${chaves(d).filter(k => /today|month|eac/i.test(k)).join(',')}`);
     } catch (e) { erros.push(e.message); }
     try {
