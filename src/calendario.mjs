@@ -146,5 +146,12 @@ export async function obterCalendario(agora = new Date()) {
     grade.push({ dia: d, hoje: d === h.dia, feriado: f?.[0] === 'feriado' });
   }
 
-  return { ...h, feriado, comemorativas: comemorativas.slice(0, 8), fato, nascimento, grade };
+  // Próximo feriado ou ponto facultativo do mês (hoje inclusive), para o painel grande.
+  let proximoFeriado = null;
+  for (let d = h.dia; d <= diasNoMes && !proximoFeriado; d++) {
+    const f = feriados[chave(h.mes, d)];
+    if (f && f[0] !== "data") proximoFeriado = { dia: d, faltam: d - h.dia, tipo: f[0], nome: f[1], semana: (h.semana + d - h.dia) % 7 };
+  }
+
+  return { ...h, feriado, proximoFeriado, comemorativas: comemorativas.slice(0, 8), fato, nascimento, grade };
 }
