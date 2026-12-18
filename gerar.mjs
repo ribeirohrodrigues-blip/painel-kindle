@@ -14,7 +14,7 @@ import { icone, NOMES_ICONES } from './src/icones.mjs';
 const navegadores = [process.env.CHROME_PATH,'/usr/bin/google-chrome','/usr/bin/chromium-browser','C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe','C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe'].filter(Boolean);
 const agora = new Date();
 const atualizado = new Intl.DateTimeFormat('pt-BR',{timeZone:LOCAL.fuso,hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(agora);
-const [clima, cal, solar] = await Promise.all([obterClima(),obterCalendario(agora),obterSolar().catch(e=>{console.error('Solar indisponível:',e.message);return null;})]);
+const [clima, cal, solar] = await Promise.all([obterClima(),obterCalendario(agora),obterSolar().catch(e=>{console.error('Solar indisponível:',e.message);return {erro:e.message};})]);
 const fontesCSS = await cssFontes();
 const html = paginaClima({clima,cal,atualizado,fontesCSS});
 const htmlGrande = paginaGrande({clima,cal,solar,fontesCSS});
@@ -49,6 +49,6 @@ await Promise.all([
   writeFile('saida/painel-horizontal.png',imagem),
   writeFile('saida/painel-grande.png',imagemGrande),
   writeFile('saida/painel-grande.html',htmlGrande),
-  writeFile('saida/estado.json',JSON.stringify({gerado:agora.toISOString(),atualizado,largura:800,altura:600,orientacao:'horizontal',fonte:clima.fonte,temp:clima.atual.temp,feriado:cal.feriado,fato:cal.fato},null,2)),
+  writeFile('saida/estado.json',JSON.stringify({gerado:agora.toISOString(),atualizado,largura:800,altura:600,orientacao:'horizontal',fonte:clima.fonte,temp:clima.atual.temp,feriado:cal.feriado,fato:cal.fato,solar:solar??(process.env.SOLAR_TOKEN?null:'sem SOLAR_TOKEN')},null,2)),
 ]);
 console.log(`ok: ${atualizado} · horizontal 800x600 · clima via ${clima.fonte} · ${clima.atual.temp}° ${clima.atual.descricao}`);

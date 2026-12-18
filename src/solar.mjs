@@ -26,5 +26,6 @@ export async function obterSolar(agora = new Date()) {
     mes = num(h?.energys?.find(e => String(e.date).startsWith(dia.slice(0, 7)))?.energy);
   }
   console.log(`Solar: hoje ${hoje} kWh · mês ${mes} kWh`);
-  return { hoje, mes };
+  // Campos recebidos (só os nomes) ajudam a ajustar se a Growatt mudar o formato.
+  return { hoje, mes, campos: Object.keys(d || {}).join(',') };
 }
