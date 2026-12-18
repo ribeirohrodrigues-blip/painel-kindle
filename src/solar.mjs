@@ -21,10 +21,14 @@ async function growatt(caminho, token, corpo) {
 }
 
 export async function obterSolar() {
-  const token = process.env.SOLAR_TOKEN;
+  const token = (process.env.SOLAR_TOKEN || '').trim();
   if (!token) return null;
   // Nunca repassar o conteúdo do segredo: se não parecer uma chave, para aqui com mensagem genérica.
-  if (!/^[A-Za-z0-9._-]{8,200}$/.test(token)) throw new Error('SOLAR_TOKEN não parece uma chave da Growatt');
+  if (!/^[A-Za-z0-9._-]{8,200}$/.test(token)) {
+    // Só o formato (tamanho e tipos de caractere), nunca o conteúdo.
+    const tipos = [/[a-z]/, /[A-Z]/, /[0-9]/, /\s/, /[^A-Za-z0-9\s]/].map((r, i) => r.test(token) ? ['minúsculas', 'maiúsculas', 'números', 'espaços', 'símbolos'][i] : '').filter(Boolean);
+    throw new Error(`SOLAR_TOKEN não parece uma chave: ${token.length} caracteres com ${tipos.join(', ')}`);
+  }
   const erros = [];
   const HOJE = /^(eac|e)_?today$|^todayEnergy$/i, MES = /^(eac|e)_?month$|^monthEnergy$/i;
   let aparelhos = [];
