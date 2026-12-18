@@ -49,6 +49,6 @@ await Promise.all([
   writeFile('saida/painel-horizontal.png',imagem),
   writeFile('saida/painel-grande.png',imagemGrande),
   writeFile('saida/painel-grande.html',htmlGrande),
-  writeFile('saida/estado.json',JSON.stringify({gerado:agora.toISOString(),atualizado,largura:800,altura:600,orientacao:'horizontal',fonte:clima.fonte,temp:clima.atual.temp,feriado:cal.feriado,fato:cal.fato,solar:solar??(process.env.GROWATT_USUARIO?null:'sem GROWATT_USUARIO')},null,2)),
+  writeFile('saida/estado.json',JSON.stringify({gerado:agora.toISOString(),atualizado,largura:800,altura:600,orientacao:'horizontal',fonte:clima.fonte,temp:clima.atual.temp,feriado:cal.feriado,fato:cal.fato,solar:solar??(process.env.SOLAR_TOKEN?null:'sem SOLAR_TOKEN')},null,2)),
 ]);
 console.log(`ok: ${atualizado} · horizontal 800x600 · clima via ${clima.fonte} · ${clima.atual.temp}° ${clima.atual.descricao}`);

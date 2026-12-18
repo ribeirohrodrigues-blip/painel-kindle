@@ -50,9 +50,11 @@ html,body{width:800px;height:600px;background:#fff;color:#000;font-family:'Noto 
 /* rodapé y 466–596: data em bloco preto e geração solar */
 .data{position:absolute;left:20px;top:466px;width:150px;height:130px;background:#000;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center}
 .data .m{font-size:24px;line-height:26px;font-weight:700;letter-spacing:2px}.data .d{font-size:72px;line-height:72px;font-weight:700}.data .s{font-size:24px;line-height:28px}
-.solar{position:absolute;left:186px;top:466px;width:594px;height:130px;display:flex;align-items:center;gap:14px}
-.solar>svg{width:64px;height:64px;flex-shrink:0}
-.val{flex:1;display:flex;flex-direction:column}.val span{font-size:26px;line-height:32px}.val b{font-size:50px;line-height:58px;white-space:nowrap}.val small{font-size:28px;font-weight:400}
+.solar{position:absolute;left:184px;top:466px;width:286px;height:130px;display:flex;align-items:center;gap:8px}
+.solar>svg{width:52px;height:52px;flex-shrink:0}
+.val{display:flex;align-items:baseline;gap:8px;white-space:nowrap}.val span{font-size:24px;width:62px}.val b{font-size:40px;line-height:54px}.val small{font-size:24px;font-weight:400}
+.feriados{position:absolute;left:480px;top:470px;width:304px;height:122px;border-left:2px solid #000;padding-left:12px;display:flex;flex-direction:column;justify-content:center}
+.feriados h3{font-size:22px;line-height:28px}.feriados p{font-size:23px;line-height:31px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.feriados p b{margin-right:10px}
 </style></head><body>
 <div class="topo">${feriado(cal)}</div>
 <div class="l" style="left:20px;top:44px;width:760px;height:3px"></div>
@@ -63,6 +65,7 @@ html,body{width:800px;height:600px;background:#fff;color:#000;font-family:'Noto 
 <section class="horas">${horas}</section>
 <div class="l" style="left:20px;top:458px;width:760px;height:3px"></div>
 <div class="data"><span class="m">${MESES[cal.mes - 1].slice(0, 3).toUpperCase()}</span><span class="d">${cal.dia}</span><span class="s">${curta(cal.semana)}</span></div>
-<section class="solar">${icone('sol', 64, 1.6)}<div class="val"><span>Gerado hoje</span><b>${kwh(solar?.hoje)} <small>kWh</small></b></div><div class="val"><span>No mês</span><b>${kwh(solar?.mes)} <small>kWh</small></b></div></section>
+<section class="solar">${icone('sol', 52, 1.6)}<div><div class="val"><span>Hoje</span><b>${kwh(solar?.hoje)} <small>kWh</small></b></div><div class="val"><span>Mês</span><b>${kwh(solar?.mes)} <small>kWh</small></b></div></div></section>
+<section class="feriados"><h3>Próximos feriados</h3>${(cal.proximosFeriados || []).map(f => `<p><b>${String(f.dia).padStart(2, '0')}/${String(f.mes).padStart(2, '0')}</b>${esc(CURTOS[f.nome] || f.nome)}</p>`).join('') || '<p>Nenhum nos próximos 45 dias</p>'}</section>
 </body></html>`;
 }
