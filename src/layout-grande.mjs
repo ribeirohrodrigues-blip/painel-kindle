@@ -53,7 +53,7 @@ html,body{width:800px;height:600px;background:#fff;color:#000;font-family:'Noto 
 .solar{position:absolute;left:184px;top:466px;width:286px;height:130px;display:flex;align-items:center;gap:8px}
 .solar>svg{width:52px;height:52px;flex-shrink:0}
 .val{display:flex;align-items:baseline;gap:8px;white-space:nowrap}.val span{font-size:24px;width:62px}.val b{font-size:40px;line-height:54px}.val small{font-size:24px;font-weight:400}
-.feriados{position:absolute;left:480px;top:461px;width:304px;height:139px;border-left:2px solid #000;padding:0 0 6px 12px;display:flex;flex-direction:column;justify-content:center}
+.feriados{position:absolute;left:480px;top:461px;width:304px;height:139px;border-left:2px solid #000;padding:4px 0 0 12px;display:flex;flex-direction:column;justify-content:flex-start}
 .feriados h3{font-size:22px;line-height:28px}.feriados p{font-size:23px;line-height:31px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.feriados p b{margin-right:10px}
 </style></head><body>
 <div class="topo">${feriado(cal)}</div>
