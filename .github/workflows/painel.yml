@@ -35,7 +35,8 @@ jobs:
         run: node gerar.mjs && cp saida/painel.html saida/index.html
         env:
           GOOGLE_WEATHER_KEY: ${{ secrets.GOOGLE_WEATHER_KEY }}
-          SOLAR_TOKEN: ${{ secrets.SOLAR_TOKEN }}
+          GROWATT_USUARIO: ${{ secrets.GROWATT_USUARIO }}
+          GROWATT_SENHA: ${{ secrets.GROWATT_SENHA }}
           CHROME_PATH: /usr/bin/google-chrome
       - uses: actions/upload-pages-artifact@v4
         with:

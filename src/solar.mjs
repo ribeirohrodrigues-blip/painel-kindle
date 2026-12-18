@@ -1,55 +1,49 @@
-// Geração solar da casa pela Open API v1 da Growatt (cabeçalho "token"). Devolve { hoje, mes } em kWh.
-const BASE = 'https://openapi.growatt.com/v1/';
+// Geração solar da casa pelo login da Growatt (mesma interface do app ShinePhone; não é a API oficial).
+// Segredos: GROWATT_USUARIO e GROWATT_SENHA. Devolve { hoje, mes } em kWh.
+import { createHash } from 'node:crypto';
 
-async function growatt(caminho, token, corpo) {
-  const r = await fetch(BASE + caminho, corpo ? { method: 'POST', headers: { token }, body: new URLSearchParams(corpo) } : { headers: { token } });
-  if (!r.ok) throw new Error(`HTTP ${r.status} em ${caminho.split('?')[0]}`);
-  const j = await r.json();
-  if (j.error_code !== 0) throw new Error(`erro ${j.error_code} em ${caminho.split('?')[0]}: ${j.error_msg || ''}`);
-  return j.data;
+const BASE = 'https://openapi.growatt.com/';
+const AGENTE = 'Dalvik/2.1.0 (Linux; U; Android 12; painel-kindle)';
+
+// Hash que o app usa: MD5 em hex, trocando por "c" os "0" nas posições pares.
+export function hashSenha(senha) {
+  const h = [...createHash('md5').update(senha, 'utf8').digest('hex')];
+  for (let i = 0; i < h.length; i += 2) if (h[i] === '0') h[i] = 'c';
+  return h.join('');
 }
-const num = v => { const n = parseFloat(v); return Number.isFinite(n) ? n : undefined; };
 
-export async function obterSolar(agora = new Date()) {
-  const token = process.env.SOLAR_TOKEN;
-  if (!token) return null;
-  const lista = await growatt('plant/list', token);
-  const id = lista?.plants?.[0]?.plant_id;
-  const p0 = lista?.plants?.[0] || {};
-  const daLista = `lista: ${Object.keys(p0).filter(k => !/name|city|country|lat|lon|address|image|peak|locale|create|operator|user/i.test(k)).join(',')}`;
-  if (!id) throw new Error('nenhuma usina na conta Growatt');
-  const erros = [];
-  // 1) Resumo da usina (algumas contas não têm permissão: erro 10011).
-  try {
-    const d = await growatt(`plant/data?plant_id=${id}`, token);
-    const r = { hoje: num(d?.today_energy), mes: num(d?.monthly_energy) };
-    if (r.hoje !== undefined && r.mes !== undefined) return r;
-  } catch (e) { erros.push(e.message); }
-  // 2) Histórico de energia: dias do mês (máx. 7 por consulta) e o mês corrente.
-  const dia = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo' }).format(agora);
-  const hist = async (ini, fim, unidade) => (await growatt(`plant/energy?plant_id=${id}&start_date=${ini}&end_date=${fim}&time_unit=${unidade}&perpage=100`, token))?.energys || [];
-  let hoje, mes;
-  try { hoje = num((await hist(dia, dia, 'day')).find(e => e.date === dia)?.energy); } catch (e) { erros.push(e.message); }
-  try { mes = num((await hist(dia.slice(0, 8) + '01', dia, 'month')).find(e => String(e.date).startsWith(dia.slice(0, 7)))?.energy); } catch (e) { erros.push(e.message); }
-  if (hoje !== undefined || mes !== undefined) return { hoje, mes, avisos: erros.join(' | ') || undefined };
-  // 3) Direto do inversor (a permissão às vezes vale só para o aparelho).
-  const LEITURA = { 1: ['device/inverter/last_new_data', 'device_sn', false], 4: ['device/max/max_last_data', 'max_sn', true],
-    5: ['device/mix/mix_last_data', 'mix_sn', true], 7: ['device/tlx/tlx_last_data', 'tlx_sn', true] };
-  try {
-    const aparelhos = (await growatt(`device/list?plant_id=${id}&page=&perpage=`, token))?.devices || [];
-    for (const a of aparelhos) {
-      const l = LEITURA[a.type];
-      if (!l) { erros.push(`aparelho tipo ${a.type} sem leitura`); continue; }
-      try {
-        let d = l[2] ? await growatt(l[0], token, { [l[1]]: a.device_sn }) : await growatt(`${l[0]}?${l[1]}=${a.device_sn}`, token);
-        d = d?.[Object.keys(d || {}).find(k => /_data$|^data$/i.test(k) && typeof d[k] === 'object')] || d;
-        const campo = re => Object.keys(d || {}).find(k => re.test(k));
-        const kh = campo(/^e(ac)?_?today$/i), km = campo(/^e(ac)?_?month$/i);
-        erros.push(`tipo ${a.type}: ${Object.keys(d || {}).filter(k => /today|month|total/i.test(k)).join(',')}`);
-        if (kh || km) return { hoje: num(d[kh]), mes: num(d[km]), avisos: erros.join(' | ') };
-      } catch (e) { erros.push(e.message); }
-    }
-  } catch (e) { erros.push(e.message); }
-  if (hoje === undefined && mes === undefined) throw new Error([daLista, ...erros].join(' | '));
-  return { hoje, mes, avisos: erros.join(' | ') || undefined };
+const num = v => { const n = parseFloat(String(v ?? '').replace(',', '.')); return Number.isFinite(n) ? n : undefined; };
+// Primeiro campo numérico cujo nome casa com o padrão (procura também um nível abaixo).
+function campo(obj, re) {
+  for (const [k, v] of Object.entries(obj || {})) if (re.test(k) && num(v) !== undefined) return [k, num(v)];
+  for (const v of Object.values(obj || {})) if (v && typeof v === 'object' && !Array.isArray(v)) { const r = campo(v, re); if (r) return r; }
+}
+
+export async function obterSolar() {
+  const usuario = process.env.GROWATT_USUARIO, senha = process.env.GROWATT_SENHA;
+  if (!usuario || !senha) return null;
+  let cookies = '';
+  const pedir = async (caminho, corpo) => {
+    const r = await fetch(BASE + caminho, {
+      method: corpo ? 'POST' : 'GET',
+      headers: { 'User-Agent': AGENTE, ...(cookies && { Cookie: cookies }) },
+      ...(corpo && { body: new URLSearchParams(corpo) }),
+    });
+    const novos = r.headers.getSetCookie().map(c => c.split(';')[0]);
+    if (novos.length) cookies = [...new Set([...cookies.split('; ').filter(Boolean), ...novos])].join('; ');
+    if (!r.ok) throw new Error(`HTTP ${r.status} em ${caminho.split('?')[0]}`);
+    return r.json();
+  };
+  const login = (await pedir('newTwoLoginAPI.do', { userName: usuario, password: hashSenha(senha) }))?.back;
+  if (!login?.success) throw new Error(`login recusado (${login?.msg ?? login?.error ?? 'sem motivo'})`);
+  const id = login.data?.[0]?.plantId;
+  if (!id) throw new Error('login sem usina');
+  const energia = await pedir('newTwoPlantAPI.do?op=getUserCenterEnertyDataByPlantid', { language: 1, plantId: id });
+  let h = campo(energia, /^today(Energy|Value|Power)?$|^eToday$/i), m = campo(energia, /^month(Energy|Value)?$|^eMonth$/i);
+  if (!h || !m) {
+    const info = await pedir(`newTwoPlantAPI.do?op=getAllDeviceListTwo&plantId=${id}&pageNum=1&pageSize=1`);
+    h ??= campo(info, /^todayEnergy$|^eToday$/i); m ??= campo(info, /^monthEnergy$|^eMonth$/i);
+    if (!h || !m) throw new Error(`campos não achados; energia: ${Object.keys(energia || {}).join(',')} | info: ${Object.keys(info || {}).join(',')}`);
+  }
+  return { hoje: h[1], mes: m[1], campos: `${h[0]},${m[0]}` };
 }
