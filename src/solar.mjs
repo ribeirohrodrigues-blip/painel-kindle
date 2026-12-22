@@ -10,6 +10,12 @@ function campo(obj, re, prof = 0) {
   for (const [k, v] of Object.entries(obj)) if (re.test(k) && num(v) !== undefined) return [k, num(v)];
   for (const v of Object.values(obj)) { const r = campo(Array.isArray(v) ? v[0] : v, re, prof + 1); if (r) return r; }
 }
+// Hora da leitura (texto, no fuso da usina), procurada como os outros campos.
+function horaLeitura(obj, prof = 0) {
+  if (!obj || typeof obj !== 'object' || prof > 4) return;
+  if (typeof obj.time === 'string') return obj.time;
+  for (const v of Object.values(obj)) { const r = horaLeitura(Array.isArray(v) ? v[0] : v, prof + 1); if (r) return r; }
+}
 const chaves = (obj, prof = 0) => !obj || typeof obj !== 'object' || prof > 3 ? [] :
   Object.entries(Array.isArray(obj) ? obj[0] || {} : obj).flatMap(([k, v]) => [k, ...chaves(v, prof + 1).map(x => `${k}.${x}`)]);
 
@@ -32,9 +38,15 @@ export function inicioCiclo(dataISO) {
   if (d < DIA_CICLO) { m -= 1; if (m === 0) { m = 12; a -= 1; } }
   return `${a}-${String(m).padStart(2, '0')}-${DIA_CICLO}`;
 }
+const diaLocal = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo' }).format(new Date());
+// De madrugada o inversor está desligado e a Growatt repete a última leitura, que é de ontem: hoje ainda é zero.
+export function geradoHoje(valor, leitura, dia = diaLocal()) {
+  const data = /^\d{4}-\d{2}-\d{2}/.exec(String(leitura ?? ''))?.[0];
+  return data && data < dia ? 0 : valor;
+}
 function mesPeloTotal(total, hoje) {
   if (!Number.isFinite(total)) return undefined;
-  const ciclo = inicioCiclo(new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo' }).format(new Date()));
+  const ciclo = inicioCiclo(diaLocal());
   let base = null;
   try { base = JSON.parse(readFileSync(ARQ_MES, 'utf8')); } catch {}
   if (base?.ciclo !== ciclo) {
@@ -44,7 +56,28 @@ function mesPeloTotal(total, hoje) {
   return Math.max(0, Math.round((total - base.totalInicio) * 10) / 10);
 }
 
+function montar(d, valor, mes, via) {
+  const leitura = horaLeitura(d), hoje = geradoHoje(valor, leitura), total = campo(d, /^eacTotal$/i)?.[1];
+  return { hoje, mes: mes ?? mesPeloTotal(total, hoje), total, via, leitura, dia: diaLocal() };
+}
+
+// Growatt fora do ar ou bloqueando por excesso: reaproveita o que o próprio painel publicou por último.
+export function reaproveitar(antes, dia = diaLocal()) {
+  if (!antes?.dia || inicioCiclo(antes.dia) !== inicioCiclo(dia)) return null;
+  return { ...antes, hoje: antes.dia === dia ? antes.hoje : undefined, dia: antes.dia, reaproveitado: true };
+}
 export async function obterSolar() {
+  try { return await lerGrowatt(); } catch (e) {
+    try {
+      const r = await fetch(`https://ribeirohrodrigues-blip.github.io/painel-kindle/estado.json?t=${Date.now()}`);
+      const v = reaproveitar((await r.json()).solar);
+      if (v) { console.error('Solar reaproveitado:', e.message); return v; }
+    } catch {}
+    throw e;
+  }
+}
+
+async function lerGrowatt() {
   const token = (process.env.SOLAR_TOKEN || '').trim();
   if (!token) return null;
   // Nunca repassar o conteúdo do segredo: se não parecer uma chave, para aqui com mensagem genérica.
@@ -64,13 +97,13 @@ export async function obterSolar() {
     try {
       const d = await growatt('v4/new-api/queryLastData', token, { deviceSn: a.sn, deviceType: a.tipo });
       const h = campo(d, HOJE), m = campo(d, MES);
-      if (h) return { hoje: h[1], mes: m?.[1] ?? mesPeloTotal(num(d?.min?.eacTotal ?? campo(d, /^eacTotal$/i)?.[1]), h[1]), total: num(d?.min?.eacTotal ?? campo(d, /^eacTotal$/i)?.[1]), via: 'v4' };
+      if (h) return montar(d, h[1], m?.[1], 'v4');
       erros.push(`v4 ${a.tipo} sem campo de hoje: ${chaves(d).filter(k => /today|month|eac/i.test(k)).join(',')}`);
     } catch (e) { erros.push(e.message); }
     try {
       const d = await growatt('v1/device/tlx/tlx_last_data', token, { tlx_sn: a.sn });
       const h = campo(d, HOJE), m = campo(d, MES);
-      if (h) { const t = campo(d, /^eacTotal$/i)?.[1]; return { hoje: h[1], mes: m?.[1] ?? mesPeloTotal(t, h[1]), total: t, via: 'v1' }; }
+      if (h) return montar(d, h[1], m?.[1], 'v1');
       erros.push(`v1 tlx sem campo de hoje: ${chaves(d).filter(k => /today|month|eac/i.test(k)).join(',')}`);
     } catch (e) { erros.push(e.message); }
   }
