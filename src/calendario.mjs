@@ -43,16 +43,32 @@ export function feriadosDoAno(ano) {
     '11-15': ['feriado', 'Proclamação da República'],
     '11-20': ['feriado', 'Dia Nacional de Zumbi e da Consciência Negra'],
     '12-25': ['feriado', 'Natal'],
+    // Municipais de Janaúba (Portaria Conjunta TJMG 1.798/2026; o calendário da Justiça Federal confirma).
+    '06-24': ['feriado', 'São João'],
+    '12-27': ['feriado', 'Aniversário de Janaúba'],
   };
   lista[chaveData(somarDias(p, -48))] = ['facultativo', 'Carnaval'];
   lista[chaveData(somarDias(p, -47))] = ['facultativo', 'Carnaval'];
   lista[chaveData(somarDias(p, -46))] = ['facultativo', 'Quarta-feira de Cinzas'];
   lista[chaveData(somarDias(p, -2))] = ['feriado', 'Sexta-feira Santa'];
   lista[chaveData(p)] = ['data', 'Páscoa'];
-  lista[chaveData(somarDias(p, 60))] = ['facultativo', 'Corpus Christi'];
+  lista[chaveData(somarDias(p, 60))] = ['feriado', 'Corpus Christi']; // feriado municipal
+  lista[chaveData(somarDias(p, 68))] = ['feriado', 'Sagrado Coração de Jesus']; // padroeiro
   lista[chaveData(nDomingo(ano, 5, 2))] = ['data', 'Dia das Mães'];
   lista[chaveData(nDomingo(ano, 8, 2))] = ['data', 'Dia dos Pais'];
   return lista;
+}
+
+// Nomes curtos para caber em letra grande.
+const CURTOS = { 'Dia Nacional de Zumbi e da Consciência Negra': 'Consc. Negra', 'Confraternização Universal': 'Ano-Novo', 'Independência do Brasil': 'Independência', 'Proclamação da República': 'República', 'Nossa Senhora Aparecida': 'Aparecida', 'Quarta-feira de Cinzas': 'Cinzas', 'Dia do Trabalhador': 'Trabalhador', 'Aniversário de Janaúba': 'Janaúba', 'Sagrado Coração de Jesus': 'Sagr. Coração', 'Sexta-feira Santa': 'Sexta Santa' };
+// Feriados e facultativos dos próximos dias: [{ iso, nome, dias }].
+export function proximasDatas(iso, janela = 120) {
+  const base = Date.parse(iso), out = [];
+  for (let n = 0; n <= janela; n++) {
+    const dt = new Date(base + n * 86400000), f = feriadosDoAno(dt.getUTCFullYear())[chaveData(dt)];
+    if (f && f[0] !== 'data') out.push({ iso: dt.toISOString().slice(0, 10), nome: CURTOS[f[1]] || f[1], dias: n });
+  }
+  return out;
 }
 
 // Datas comemorativas que fazem sentido para ele e às vezes faltam na Wikipédia.
