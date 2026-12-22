@@ -58,7 +58,7 @@ function mesPeloTotal(total, hoje) {
 
 function montar(d, valor, mes, via) {
   const leitura = horaLeitura(d), hoje = geradoHoje(valor, leitura), total = campo(d, /^eacTotal$/i)?.[1];
-  return { hoje, mes: mes ?? mesPeloTotal(total, hoje), total, via, leitura, dia: diaLocal() };
+  return { hoje, mes: mes ?? mesPeloTotal(total, hoje), total, via, leitura, ultima: valor, dia: diaLocal() };
 }
 
 // Growatt fora do ar ou bloqueando por excesso: reaproveita o que o próprio painel publicou por último.

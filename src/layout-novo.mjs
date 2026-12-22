@@ -24,9 +24,18 @@ export function resumoCiclo(solar, hojeISO) {
   return { media, previsao: media * total };
 }
 
+// O GitHub às vezes passa horas sem rodar: a tela diz de quando é a leitura em vez de chamar de "hoje" um número velho.
+export function rotuloSolar(solar, hojeISO) {
+  const [dia, hora] = String(solar?.leitura ?? '').split(' ');
+  if (!hora) return { rotulo: 'Solar hoje', valor: solar?.hoje };
+  if (dia === hojeISO) return { rotulo: `Solar às ${hora.slice(0, 5)}`, valor: solar.hoje };
+  const ontem = new Date(Date.parse(hojeISO) - 864e5).toISOString().slice(0, 10);
+  return { rotulo: dia === ontem ? 'Solar ontem' : `Solar ${dia.slice(8)}/${dia.slice(5, 7)}`, valor: solar.ultima ?? solar.hoje };
+}
+
 export function paginaNova({ clima: c, cal, solar, fontesCSS = '' }) {
   const iso = `${cal.ano}-${String(cal.mes).padStart(2, '0')}-${String(cal.dia).padStart(2, '0')}`;
-  const datas = proximasDatas(iso), f0 = datas[0], chuva = c.horas.slice(0, 4).find(x => x.chuva >= 50), r = resumoCiclo(solar, iso);
+  const datas = proximasDatas(iso), f0 = datas[0], chuva = c.horas.slice(0, 4).find(x => x.chuva >= 50), r = resumoCiclo(solar, iso), s = rotuloSolar(solar, iso);
   const topo = f0?.dias <= 1 ? `<b class="forte">${f0.lembrete ? '' : 'Feriado '}${falta(f0.dias)}: ${esc(f0.nome)}</b>`
     : chuva ? `<b class="forte">Chuva provável às ${h(chuva.hora)}</b>` : `<b>Sem chuva à vista</b>`;
   const dia = (rot, d) => `<div class="dia">${icone(d?.tipo, 92, 1.5)}<div><div class="rot"><b>${rot}</b> · chuva ${numero(d?.chuva)}%</div><div class="mm">${grau(d?.max)}<span> ${grau(d?.min)}</span></div></div></div>`;
@@ -62,7 +71,7 @@ html,body{width:800px;height:600px;background:#fff;color:#000;font-family:'Noto 
 <section class="horas">${horas}</section>
 <div class="l" style="left:12px;top:460px;width:776px;height:3px"></div>
 <div class="data"><span class="m">${MESES[cal.mes - 1].slice(0, 3).toUpperCase()}</span><span class="d">${cal.dia}</span><span class="s">${curta(cal.semana)}</span></div>
-<section class="solar"><div class="v"><span>Solar hoje</span><b>${kwh(solar?.hoje)}</b><small>${r ? `média ${kwh(Math.round(r.media))} kWh` : 'kWh'}</small></div><div class="v"><span>Ciclo Cemig</span><b>${kwh(solar?.mes)}</b><small>${r ? `prev. ${kwh(Math.round(r.previsao))} kWh` : 'kWh'}</small></div></section>
+<section class="solar"><div class="v"><span>${s.rotulo}</span><b>${kwh(s.valor)}</b><small>${r ? `média ${kwh(Math.round(r.media))} kWh` : 'kWh'}</small></div><div class="v"><span>Ciclo Cemig</span><b>${kwh(solar?.mes)}</b><small>${r ? `prev. ${kwh(Math.round(r.previsao))} kWh` : 'kWh'}</small></div></section>
 <section class="fer">${fer}</section>
 </body></html>`;
 }
