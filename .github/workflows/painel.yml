@@ -2,7 +2,7 @@ name: Painel do Kindle
 
 on:
   schedule:
-    - cron: '4,19,34,49 * * * *'   # a cada 30 min (o GitHub às vezes atrasa alguns minutos)
+    - cron: '4,19,34,49 * * * *'   # a cada 15 min; na prática o GitHub pula muitas e já ficou 8 h sem rodar
   workflow_dispatch:
   push:
     branches: [main]

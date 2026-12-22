@@ -1,0 +1,14 @@
+# O PC empurra o ramo "acionar" (acionar.ps1) e isto dispara o painel no ramo principal, sem sujar o histórico.
+name: Acionado pelo PC
+on:
+  push:
+    branches: [acionar]
+permissions:
+  actions: write
+jobs:
+  acionar:
+    runs-on: ubuntu-latest
+    steps:
+      - run: gh workflow run painel.yml --repo "$GITHUB_REPOSITORY" --ref main
+        env:
+          GH_TOKEN: ${{ github.token }}
