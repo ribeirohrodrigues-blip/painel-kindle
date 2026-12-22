@@ -1,0 +1,10 @@
+// node teste-datas.mjs
+import assert from 'node:assert';
+import { proximasDatas } from './src/calendario.mjs';
+const em = iso => proximasDatas(iso, 1)[0];
+assert.deepEqual(em('2027-08-10'), { iso: '2027-08-11', nome: 'Dia do Advogado', dias: 1, lembrete: true });
+assert.equal(em('2027-10-18').nome, 'Dia do Médico');
+assert.equal(em('2026-12-27').nome, 'Janaúba');
+assert.equal(em('2027-05-27').nome, 'Corpus Christi');
+assert.equal(em('2027-06-04').nome, 'Sagr. Coração');
+console.log('datas ok');

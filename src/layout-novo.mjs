@@ -27,16 +27,16 @@ export function resumoCiclo(solar, hojeISO) {
 export function paginaNova({ clima: c, cal, solar, fontesCSS = '' }) {
   const iso = `${cal.ano}-${String(cal.mes).padStart(2, '0')}-${String(cal.dia).padStart(2, '0')}`;
   const datas = proximasDatas(iso), f0 = datas[0], chuva = c.horas.slice(0, 4).find(x => x.chuva >= 50), r = resumoCiclo(solar, iso);
-  const topo = f0?.dias <= 1 ? `<b class="forte">Feriado ${falta(f0.dias)}: ${esc(f0.nome)}</b>`
+  const topo = f0?.dias <= 1 ? `<b class="forte">${f0.lembrete ? '' : 'Feriado '}${falta(f0.dias)}: ${esc(f0.nome)}</b>`
     : chuva ? `<b class="forte">Chuva provável às ${h(chuva.hora)}</b>` : `<b>Sem chuva à vista</b>`;
   const dia = (rot, d) => `<div class="dia">${icone(d?.tipo, 92, 1.5)}<div><div class="rot"><b>${rot}</b> · chuva ${numero(d?.chuva)}%</div><div class="mm">${grau(d?.max)}<span> ${grau(d?.min)}</span></div></div></div>`;
   const horas = c.horas.slice(0, 5).map(x => `<div class="hora"><span class="hh">${h(x.hora)}</span>${icone(x.tipo, 62, 1.7)}<b>${grau(x.temp)}</b><span class="ch">${numero(x.chuva)}%</span></div>`).join('');
-  const fer = datas.slice(0, 2).map(f => `<div class="f"><b>${esc(f.nome)}</b><span>${curta(new Date(f.iso).getUTCDay()).slice(0, 3)} ${+f.iso.slice(8)}/${+f.iso.slice(5, 7)} · ${falta(f.dias)}</span></div>`).join('');
+  const fer = datas.slice(0, 2).map(f => `<div class="f"><b${f.nome.length > 12 ? ' style="font-size:25px"' : ''}>${esc(f.nome)}</b><span>${curta(new Date(f.iso).getUTCDay()).slice(0, 3)} ${+f.iso.slice(8)}/${+f.iso.slice(5, 7)} · ${falta(f.dias)}</span></div>`).join('');
   return `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><style>${fontesCSS}</style><style>
 *{box-sizing:border-box;margin:0;padding:0}
 html,body{width:800px;height:600px;background:#fff;color:#000;font-family:'Noto Sans',Arial,sans-serif;overflow:hidden;position:relative}
 .l{position:absolute;background:#000}
-.topo{position:absolute;left:12px;top:2px;height:42px;display:flex;align-items:center;font-size:28px;white-space:nowrap}.topo .forte{background:#000;color:#fff;padding:0 12px;line-height:38px}
+.topo{position:absolute;left:12px;top:2px;height:42px;display:flex;align-items:center;font-size:28px;white-space:nowrap}.topo .forte::first-letter{text-transform:uppercase}.topo .forte{display:block;background:#000;color:#fff;padding:0 12px;line-height:38px}
 .agora{position:absolute;left:12px;top:50px;width:420px;height:230px;display:flex;flex-direction:column;align-items:center}
 .big{display:flex;align-items:center;height:172px}.big svg{width:146px;height:146px}
 .temp{font-size:172px;font-weight:700;line-height:1;letter-spacing:-9px}

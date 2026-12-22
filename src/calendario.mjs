@@ -61,12 +61,15 @@ export function feriadosDoAno(ano) {
 
 // Nomes curtos para caber em letra grande.
 const CURTOS = { 'Dia Nacional de Zumbi e da Consciência Negra': 'Consc. Negra', 'Confraternização Universal': 'Ano-Novo', 'Independência do Brasil': 'Independência', 'Proclamação da República': 'República', 'Nossa Senhora Aparecida': 'Aparecida', 'Quarta-feira de Cinzas': 'Cinzas', 'Dia do Trabalhador': 'Trabalhador', 'Aniversário de Janaúba': 'Janaúba', 'Sagrado Coração de Jesus': 'Sagr. Coração', 'Sexta-feira Santa': 'Sexta Santa' };
-// Feriados e facultativos dos próximos dias: [{ iso, nome, dias }].
+// Datas que não são feriado, mas entram na lista do painel.
+const LEMBRETES = { '08-11': 'Dia do Advogado', '10-18': 'Dia do Médico' };
+// Feriados, facultativos e lembretes dos próximos dias: [{ iso, nome, dias, lembrete }].
 export function proximasDatas(iso, janela = 120) {
   const base = Date.parse(iso), out = [];
   for (let n = 0; n <= janela; n++) {
     const dt = new Date(base + n * 86400000), f = feriadosDoAno(dt.getUTCFullYear())[chaveData(dt)];
     if (f && f[0] !== 'data') out.push({ iso: dt.toISOString().slice(0, 10), nome: CURTOS[f[1]] || f[1], dias: n });
+    else if (LEMBRETES[chaveData(dt)]) out.push({ iso: dt.toISOString().slice(0, 10), nome: LEMBRETES[chaveData(dt)], dias: n, lembrete: true });
   }
   return out;
 }
