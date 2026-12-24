@@ -61,6 +61,14 @@ function montar(d, valor, mes, via) {
   return { hoje, mes: mes ?? mesPeloTotal(total, hoje), total, via, leitura, ultima: valor, dia: diaLocal() };
 }
 
+// Linha "E" do datas.txt, para o Kindle saber se o que baixou já está velho (kindle/ciclo.sh):
+// hora da geração (em segundos, "4h50" e "24/12"), hora da leitura solar e de quando a quando o sol deveria estar gerando (HHMM).
+export function linhaIdade({ agora, atualizado, cal, solar, hoje }) {
+  const somar = (h, m) => { const t = Number(h.slice(0, 2)) * 60 + Number(h.slice(3, 5)) + m; return String(Math.floor(t / 60)).padStart(2, '0') + String(t % 60).padStart(2, '0'); };
+  const lida = solar?.leitura ? Math.floor(Date.parse(solar.leitura.replace(' ', 'T') + '-03:00') / 1000) : 0;
+  return ['E', Math.floor(agora / 1000), atualizado.replace(/^0/, '').replace(':', 'h'), `${cal.dia}/${cal.mes}`, lida || 0, somar(hoje?.nascer ?? '06:15', 45), somar(hoje?.por ?? '18:00', -45)].join('|');
+}
+
 // Growatt fora do ar ou bloqueando por excesso: reaproveita o que o próprio painel publicou por último.
 export function reaproveitar(antes, dia = diaLocal()) {
   if (!antes?.dia || inicioCiclo(antes.dia) !== inicioCiclo(dia)) return null;

@@ -9,7 +9,7 @@ import { paginaClima } from './src/layout.mjs';
 import { paginaNova } from './src/layout-novo.mjs';
 import { proximasDatas } from './src/calendario.mjs';
 import { paginaGrande } from './src/layout-grande.mjs';
-import { obterSolar } from './src/solar.mjs';
+import { linhaIdade, obterSolar } from './src/solar.mjs';
 import { cssFontes } from './src/fontes.mjs';
 import { icone, NOMES_ICONES } from './src/icones.mjs';
 
@@ -56,7 +56,7 @@ await Promise.all([
   writeFile('saida/painel-grande.png',imagemGrande),
   writeFile('saida/painel-v2.png',await sharp(pngV2).grayscale().toColorspace('b-w').png({compressionLevel:9,palette:false}).toBuffer()),
   // O Kindle junta estes feriados com os aniversários, que ficam só no aparelho.
-  writeFile('saida/datas.txt',[`G|${iso}`,...proximasDatas(iso).map(d=>`${d.lembrete?'D':'F'}|${d.iso}|${d.nome}`)].join('\n')+'\n'),
+  writeFile('saida/datas.txt',[`G|${iso}`,linhaIdade({agora,atualizado,cal,solar,hoje:clima.hoje}),...proximasDatas(iso).map(d=>`${d.lembrete?'D':'F'}|${d.iso}|${d.nome}`)].join('\n')+'\n'),
   writeFile('saida/painel-grande.html',htmlGrande),
   writeFile('saida/estado.json',JSON.stringify({gerado:agora.toISOString(),atualizado,largura:800,altura:600,orientacao:'horizontal',fonte:clima.fonte,temp:clima.atual.temp,feriado:cal.feriado,fato:cal.fato,solar:solar??(process.env.SOLAR_TOKEN?null:'sem SOLAR_TOKEN')},null,2)),
 ]);
