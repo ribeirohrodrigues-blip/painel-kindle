@@ -9,4 +9,6 @@ assert.equal(em('2027-05-27').nome, 'Corpus Christi');
 assert.equal(em('2027-06-04').nome, 'Sagr. Coração');
 assert.deepEqual(proximasDatas('2027-02-07', 4).map(d => d.nome), ['Carnaval', 'Cinzas']);
 assert.equal(em('2027-02-09').nome, 'Carnaval');
+// Em 2030 a Páscoa cai em 21/04 e escondia Tiradentes.
+assert.equal(em('2030-04-21').nome, 'Tiradentes');
 console.log('datas ok');

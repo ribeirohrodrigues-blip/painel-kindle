@@ -44,14 +44,21 @@ export function rotuloSolar(solar, hojeISO) {
   return { rotulo: dia === ontem ? 'Solar ontem' : `Solar ${dia.slice(8)}/${dia.slice(5, 7)}`, valor: solar.ultima ?? solar.hoje };
 }
 
+// Primeira chuva entre os horários da tela (6 primeiros). O Kindle repete esta regra em desenhar_topo.
+export function avisoChuva(horas) {
+  const visiveis = horas.slice(0, 6), provavel = visiveis.find(x => x.chuva >= 50), possivel = visiveis.find(x => x.chuva >= 20);
+  if (provavel) return { forte: true, texto: `Chuva provável às ${h(provavel.hora)}` };
+  return { forte: false, texto: possivel ? `Chance de chuva às ${h(possivel.hora)}` : 'Sem chuva à vista' };
+}
+
 export function paginaNova({ clima: c, cal, solar, fontesCSS = '' }) {
   const iso = `${cal.ano}-${String(cal.mes).padStart(2, '0')}-${String(cal.dia).padStart(2, '0')}`;
-  const datas = proximasDatas(iso), f0 = datas[0], chuva = c.horas.slice(0, 4).find(x => x.chuva >= 50), r = resumoCiclo(solar, iso), s = rotuloSolar(solar, iso);
+  const datas = proximasDatas(iso), f0 = datas[0], chuva = avisoChuva(c.horas), r = resumoCiclo(solar, iso), s = rotuloSolar(solar, iso);
   const q = r && ritmoSolar(s.valor, r.media, s.rotulo.startsWith('Solar às') && s.rotulo.slice(9), c.hoje?.nascer, c.hoje?.por);
   const topo = f0?.dias <= 1 ? `<b class="forte">${f0.lembrete ? '' : 'Feriado '}${falta(f0.dias)}: ${esc(f0.nome)}</b>`
-    : chuva ? `<b class="forte">Chuva provável às ${h(chuva.hora)}</b>` : `<b>Sem chuva à vista</b>`;
+    : `<b${chuva.forte ? ' class="forte"' : ''}>${chuva.texto}</b>`;
   const dia = (rot, d) => `<div class="dia">${icone(d?.tipo, 92, 1.5)}<div><div class="rot"><b>${rot}</b> · ${chuvaDia(d?.chuva)}</div><div class="mm">${grau(d?.max)}<span> ${grau(d?.min)}</span></div></div></div>`;
-  // A 1ª é a hora atual, que já é a temperatura grande. A chuva só aparece a partir de 20%; de 50% em diante, em preto.
+  // A 1ª é a hora mais próxima de agora, que já é a temperatura grande. A chuva só aparece a partir de 20%; de 50% em diante, em preto.
   const horas = c.horas.slice(1, 6).map(x => `<div class="hora"><span class="hh">${h(x.hora)}${x.chuva >= 20 ? `<span class="ch${x.chuva >= 50 ? ' forte' : ''}">${x.chuva}%</span>` : ''}</span>${icone(x.tipo, 62, 1.7)}<b>${grau(x.temp)}</b></div>`).join('');
   const barra = q ? `<div class="barra"><i style="width:${Math.round(q.feito * 134)}px"></i>${q.esperado < 1 ? `<u style="left:${Math.round(q.esperado * 134) - 2}px"></u>` : ''}<em>${Math.round(r.media)}</em></div><small>${q.texto}</small>` : '';
   // A data de hoje ou amanhã já está no topo: embaixo entram as seguintes.

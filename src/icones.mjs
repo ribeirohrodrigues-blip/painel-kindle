@@ -12,7 +12,6 @@ const P = {
   garoa: `<path d="${NUVEM_ALTA}"/><path d="M8 19v1M8 14v1M16 19v1M16 14v1M12 21v1M12 16v1"/>`,
   tempestade: `<path d="M6 16.33A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 .5 8.97"/><path d="m13 12-3 5h4l-3 5"/>`,
   neblina: `<path d="${NUVEM_ALTA}"/><path d="M16 17H7M17 21H9"/>`,
-  vento: '<path d="M17.7 7.7a2.5 2.5 0 1 1 1.8 4.3H2M9.6 4.6A2 2 0 1 1 11 8H2M12.6 19.4A2 2 0 1 0 14 16H2"/>',
   neve: `<path d="${NUVEM_ALTA}"/><path d="M8 15h.01M8 19h.01M12 17h.01M12 21h.01M16 15h.01M16 19h.01"/>`,
 };
 

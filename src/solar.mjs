@@ -20,7 +20,7 @@ const chaves = (obj, prof = 0) => !obj || typeof obj !== 'object' || prof > 3 ? 
   Object.entries(Array.isArray(obj) ? obj[0] || {} : obj).flatMap(([k, v]) => [k, ...chaves(v, prof + 1).map(x => `${k}.${x}`)]);
 
 async function growatt(caminho, token, corpo) {
-  const r = await fetch(BASE + caminho, corpo ? { method: 'POST', headers: { token }, body: new URLSearchParams(corpo) } : { headers: { token } });
+  const r = await fetch(BASE + caminho, { method: 'POST', headers: { token }, body: new URLSearchParams(corpo), signal: AbortSignal.timeout(15000) });
   if (!r.ok) throw new Error(`HTTP ${r.status} em ${caminho}`);
   const j = await r.json();
   const codigo = j.code ?? j.error_code;
@@ -77,7 +77,7 @@ export function reaproveitar(antes, dia = diaLocal()) {
 export async function obterSolar() {
   try { return await lerGrowatt(); } catch (e) {
     try {
-      const r = await fetch(`https://ribeirohrodrigues-blip.github.io/painel-kindle/estado.json?t=${Date.now()}`);
+      const r = await fetch(`https://ribeirohrodrigues-blip.github.io/painel-kindle/estado.json?t=${Date.now()}`, { signal: AbortSignal.timeout(15000) });
       const v = reaproveitar((await r.json()).solar);
       if (v) { console.error('Solar reaproveitado:', e.message); return v; }
     } catch {}
