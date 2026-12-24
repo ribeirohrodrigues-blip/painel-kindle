@@ -1,0 +1,23 @@
+# Mantém o painel novo sem depender do agendamento do GitHub nem do PC: cada geração marca a próxima.
+# A espera de 15 min é o temporizador do ambiente "espera" (Settings > Environments), que não ocupa máquina.
+name: Próxima geração
+on: workflow_dispatch
+permissions:
+  actions: write
+concurrency:
+  group: proxima
+  cancel-in-progress: true   # geração nova (PC, agendamento) reinicia a contagem
+jobs:
+  esperar:
+    runs-on: ubuntu-latest
+    environment: espera
+    steps:
+      # Sem o temporizador isto giraria sem parar: confere que a espera aconteceu antes de continuar.
+      - run: |
+          criado=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" --jq .created_at)
+          if [ $(( $(date +%s) - $(date -d "$criado" +%s) )) -lt 600 ]; then
+            echo "::error::Falta o temporizador de 15 min no ambiente espera"; exit 1
+          fi
+          gh workflow run painel.yml --repo "$GITHUB_REPOSITORY" --ref main
+        env:
+          GH_TOKEN: ${{ github.token }}

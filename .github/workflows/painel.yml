@@ -2,12 +2,13 @@ name: Painel do Kindle
 
 on:
   schedule:
-    - cron: '4,19,34,49 * * * *'   # a cada 15 min; na prática o GitHub pula muitas e já ficou 8 h sem rodar
+    - cron: '4,19,34,49 * * * *'   # só reserva: o GitHub pula a maioria; quem mantém o ritmo é o proxima.yml
   workflow_dispatch:
   push:
     branches: [main]
 
 permissions:
+  actions: write
   contents: write
   pages: write
   id-token: write
@@ -19,10 +20,17 @@ concurrency:
 jobs:
   gerar:
     runs-on: ubuntu-latest
+    timeout-minutes: 15   # uma geração travada seguraria todas as seguintes por até 6 h
     environment:
       name: github-pages
       url: ${{ steps.publicar.outputs.page_url || steps.publicar2.outputs.page_url }}
     steps:
+      # Vem primeiro para o ritmo continuar mesmo se esta geração falhar.
+      - name: Marcar a próxima geração
+        continue-on-error: true
+        run: gh workflow run proxima.yml --repo "$GITHUB_REPOSITORY" --ref main
+        env:
+          GH_TOKEN: ${{ github.token }}
       - uses: actions/checkout@v5
         with:
           fetch-depth: 1
