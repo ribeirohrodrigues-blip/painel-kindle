@@ -3,7 +3,7 @@ import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
 import puppeteer from 'puppeteer-core';
 import sharp from 'sharp';
-import { obterClima, LOCAL } from './src/clima.mjs';
+import { obterClima, paraKindle, LOCAL } from './src/clima.mjs';
 import { hojeLocal, proximasDatas } from './src/calendario.mjs';
 import { paginaNova } from './src/layout-novo.mjs';
 import { linhaIdade, obterSolar } from './src/solar.mjs';
@@ -38,7 +38,9 @@ await Promise.all([
   writeFile('saida/painel-v2.png',await sharp(png).grayscale().toColorspace('b-w').png({compressionLevel:9,palette:false}).toBuffer()),
   // O Kindle junta estes feriados com os aniversários, que ficam só no aparelho.
   writeFile('saida/datas.txt',[`G|${iso}`,linhaIdade({agora,atualizado,cal,solar,hoje:clima.hoje}),...proximasDatas(iso).map(d=>`${d.lembrete?'D':'F'}|${d.iso}|${d.nome}`)].join('\n')+'\n'),
+  // O clima desta geração, que o Kindle desenha por cima da imagem.
+  writeFile('saida/agora.txt',paraKindle(clima,agora)),
   // O solar daqui é reaproveitado por solar.mjs quando a Growatt falha.
-  writeFile('saida/estado.json',JSON.stringify({gerado:agora.toISOString(),atualizado,temp:clima.atual.temp,solar:solar??(process.env.SOLAR_TOKEN?null:'sem SOLAR_TOKEN')},null,2)),
+  writeFile('saida/estado.json',JSON.stringify({gerado:agora.toISOString(),atualizado,temp:clima.atual.temp,clima:clima.fonte,solar:solar??(process.env.SOLAR_TOKEN?null:'sem SOLAR_TOKEN')},null,2)),
 ]);
-console.log(`ok: ${atualizado} · ${clima.atual.temp}° ${clima.atual.descricao}`);
+console.log(`ok: ${atualizado} · ${clima.atual.temp}° ${clima.atual.descricao} · ${clima.fonte}`);

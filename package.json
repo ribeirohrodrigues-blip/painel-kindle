@@ -4,7 +4,7 @@
   "description": "",
   "main": "index.js",
   "scripts": {
-    "test": "node teste-solar.mjs && node teste-datas.mjs && node teste-clima.mjs"
+    "test": "node teste-solar.mjs && node teste-datas.mjs && node teste-clima.mjs && node teste-mistura.mjs"
   },
   "keywords": [],
   "author": "",
